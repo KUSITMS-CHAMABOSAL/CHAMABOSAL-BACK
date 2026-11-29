@@ -38,6 +38,7 @@ ansible-playbook -i infra/ansible/inventory.ini infra/ansible/playbook.yml --pri
 - Tailscale 설치 후 `chamabosal-k3s`라는 이름으로 tailnet에 붙임
 - k3s 설치 (`v1.36` 채널). API 서버 인증서에 Tailscale 이름·IP를 넣음 (6443은 공인망에서 막혀 있음)
 - k3s 기본 Traefik에서 Gateway API provider를 켬. Gateway API CRD는 k3s에 들어 있어 따로 설치하지 않음
+- Traefik에 CPU requests 300m, 메모리 requests 128Mi를 줌. 없으면 노드 CPU가 꽉 찼을 때 헬스체크에 실패해 재시작함 (#247 부하테스트)
 - kubeconfig를 `~/.kube/chamabosal-k3s.yaml`로 내려받고 주소를 Tailscale IP로 바꿈
 
 끝난 뒤
