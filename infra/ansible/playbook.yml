@@ -63,7 +63,9 @@
       notify: k3s 재시작
 
     # k3s 기본 Traefik에 Gateway API provider를 켠다. Gateway는 k8s/gateway에서 직접 만들어서 차트 기본 Gateway는 끈다.
-    - name: Traefik Gateway API 설정
+    # CPU requests가 없으면 노드 CPU가 꽉 찼을 때 앱·MySQL보다 CPU를 덜 받아 /ping 헬스체크에 실패하고 재시작한다 (#247).
+    # 메모리 limit은 두지 않는다. 몰릴 때 OOM으로 죽으면 모든 요청이 끊긴다.
+    - name: Traefik 설정
       ansible.builtin.copy:
         dest: /var/lib/rancher/k3s/server/manifests/traefik-config.yaml
         mode: "0600"
@@ -80,6 +82,10 @@
                   enabled: true
               gateway:
                 enabled: false
+              resources:
+                requests:
+                  cpu: 300m
+                  memory: 128Mi
 
     - name: k3s 설치
       ansible.builtin.shell: curl -sfL https://get.k3s.io | INSTALL_K3S_CHANNEL={{ k3s_channel }} sh -
