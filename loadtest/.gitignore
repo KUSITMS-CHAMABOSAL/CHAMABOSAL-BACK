@@ -1,0 +1,4 @@
+# 테스트 토큰이 들어 있어 커밋하지 않는다.
+data/*.json
+# k6 원본 결과. 요약만 results/*.md로 남긴다.
+results/raw/
