@@ -11,7 +11,7 @@
 | 보안그룹 | `chamabosal-k3s-sg` 하나만 연결 (`Default-SecurityGroup`은 22·3389가 전체에 열려 있어 쓰지 않음) |
 | 인바운드 | TCP 80·443 전체. TCP 22는 Ansible 첫 실행 동안만 작업자 IP `/32`로 열고 닫음. 6443은 열지 않음 |
 | 아웃바운드 | 전체 허용 |
-| DNS (가비아) | `api-k8s.chamabosal.com` A → 서버 공인 IP, TTL 300 |
+| DNS (가비아) | `api.chamabosal.com`, `api-k8s.chamabosal.com` A → 서버 공인 IP, TTL 300 |
 
 방화벽은 보안그룹이 맡고 서버에서 ufw를 켜지 않습니다. ufw는 k3s의 Pod·Service 트래픽(FORWARD)을 막는 경우가 있습니다.
 
