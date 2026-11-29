@@ -99,8 +99,12 @@ export function setup() {
 
 export default function () {}
 
+// setup이 실패해도 handleSummary는 실행된다. 그때는 기존 users.json을 덮어쓰지 않는다.
 export function handleSummary(data) {
-  const users = data.setup_data || [];
+  const users = data.setup_data;
+  if (!Array.isArray(users) || users.length === 0) {
+    return { stdout: '준비 실패: 기존 loadtest/data/users.json을 그대로 둡니다.\n' };
+  }
   const rooms = new Set(users.map((u) => u.roomId)).size;
   return {
     'loadtest/data/users.json': JSON.stringify(users),

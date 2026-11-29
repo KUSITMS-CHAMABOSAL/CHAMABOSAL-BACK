@@ -61,6 +61,8 @@ export default function (data) {
 
   const before = http.get(`${BASE_URL}/api/store`, auth(u.token)).json('data.riceBalance');
   if (before !== 100) {
+    // 이미 산 사용자 범위로 다시 돌린 경우 등. 측정이 안 된 것이므로 실패로 센다
+    integrityFailures.add(1);
     console.warn(`${u.name} 잔액이 100이 아니라 ${before}라서 건너뜀`);
     return;
   }

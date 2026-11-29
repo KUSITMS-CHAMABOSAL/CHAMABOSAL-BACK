@@ -39,6 +39,7 @@ MYSQL=(kubectl -n chamabosal exec -i mysql-0 -- sh -c 'MYSQL_PWD="$MYSQL_ROOT_PA
 KEY=$(kubectl -n chamabosal get secret chamabosal-app-env -o jsonpath='{.data.AUTH_TEST_TOKEN_KEY}' | base64 -d)
 
 # 1. 사용자·방 (토큰은 24시간 유효, 지나면 다시 실행)
+mkdir -p loadtest/data
 k6 run -e TEST_TOKEN_KEY="$KEY" -e USERS=1000 loadtest/scripts/prepare.js
 
 # 2. 쌓인 기록과 규모 확인

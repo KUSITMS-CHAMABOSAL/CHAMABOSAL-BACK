@@ -13,6 +13,10 @@ export function myUser() {
   return users[(exec.vu.idInTest - 1) % users.length];
 }
 
+// 번호로 고를 때는 돌려쓰지 않는다. 준비한 사용자보다 큰 번호면 그룹 비교가 틀어지므로 멈춘다.
 export function userAt(index) {
-  return users[index % users.length];
+  if (!Number.isInteger(index) || index < 0 || index >= users.length) {
+    throw new Error(`사용자 index ${index}가 범위(0~${users.length - 1}) 밖입니다. prepare.js의 USERS를 늘려 다시 준비하세요.`);
+  }
+  return users[index];
 }

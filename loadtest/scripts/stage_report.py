@@ -24,17 +24,20 @@ def percentile(values, p):
 
 def main(path, bucket_sec):
     opener = gzip.open if path.endswith('.gz') else open
+
+    # 구간은 실행 시작 시각 기준으로 나눈다 (시계 기준으로 나누면 첫 구간이 잘림)
+    with opener(path, 'rt') as f:
+        stamps = [int(row['timestamp']) for row in csv.DictReader(f)]
+    start, end = min(stamps), max(stamps)
+
     durations = defaultdict(list)
     failed = defaultdict(int)
     total = defaultdict(int)
     vus = defaultdict(int)
-    start = None
 
     with opener(path, 'rt') as f:
         for row in csv.DictReader(f):
-            t = int(row['timestamp'])
-            start = t if start is None else min(start, t)
-            b = t // bucket_sec
+            b = (int(row['timestamp']) - start) // bucket_sec
             name = row['metric_name']
             if name == 'http_req_duration':
                 durations[b].append(float(row['metric_value']))
@@ -44,13 +47,16 @@ def main(path, bucket_sec):
             elif name == 'vus':
                 vus[b] = max(vus[b], int(float(row['metric_value'])))
 
-    print(f"{'구간':>6} {'VU':>6} {'req/s':>8} {'p50':>8} {'p95':>8} {'p99':>8} {'에러율':>7}")
+    print(f"{'시작':>7} {'VU':>6} {'req/s':>8} {'p50':>8} {'p95':>8} {'p99':>8} {'에러율':>7}")
     for b in sorted(durations):
         d = durations[b]
-        minute = (b * bucket_sec - start) // 60
+        offset = b * bucket_sec
+        # 마지막 구간은 bucket_sec보다 짧을 수 있어 실제 길이로 나눈다
+        span = min(bucket_sec, end - start - offset + 1)
+        partial = ' (짧은 구간)' if span < bucket_sec else ''
         err = failed[b] / total[b] * 100 if total[b] else 0
-        print(f"{minute:>4}분 {vus[b]:>6} {len(d) / bucket_sec:>8.1f} "
-              f"{percentile(d, 50):>6.0f}ms {percentile(d, 95):>6.0f}ms {percentile(d, 99):>6.0f}ms {err:>6.2f}%")
+        print(f"{offset // 60:>3}분{offset % 60:02d}초 {vus[b]:>6} {len(d) / span:>8.1f} "
+              f"{percentile(d, 50):>6.0f}ms {percentile(d, 95):>6.0f}ms {percentile(d, 99):>6.0f}ms {err:>6.2f}%{partial}")
 
 
 if __name__ == '__main__':
