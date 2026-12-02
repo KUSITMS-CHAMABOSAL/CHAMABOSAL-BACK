@@ -179,6 +179,12 @@
 kubectl -n chamabosal set env deployment/chamabosal-app LOADTEST_CLOCK_OFFSET_SECONDS=<초>
 # 토큰이 401이면 옮긴 시계에서 prepare.js 다시 실행, 워밍업 1분
 k6 run -e RATE=100 -e WINDOW=20 -e DEADLINE_MS=<맥 기준 epoch ms> loadtest/scenarios/concurrency/vote-deadline.js
+# 자동 마감은 가짜 15:00:10부터라, 확인 SQL 요약의 still_voting이 0이 될 때까지 기다린다 (보통 15초 안).
+# 1분이 지나도 0이 아니면 마감 배치가 실패한 것이므로 측정을 실패로 보고 앱 로그를 본다.
+for i in $(seq 1 12); do
+  [ "$("${MYSQL[@]}" -N -e "SELECT COUNT(*) FROM rounds r JOIN room_members m ON m.room_id = r.room_id JOIN users u ON u.id = m.user_id WHERE u.toss_anon_key LIKE 'test-lt%' AND r.round_date = CURDATE() AND r.status = 'VOTING'")" = 0 ] && break
+  sleep 5
+done
 "${MYSQL[@]}" < loadtest/sql/assertions/vote-deadline.sql
 "${MYSQL[@]}" < loadtest/sql/cleanup/vote-deadline.sql
 ```

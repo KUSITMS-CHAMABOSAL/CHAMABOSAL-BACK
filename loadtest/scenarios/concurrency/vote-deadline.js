@@ -39,8 +39,8 @@ const afterOk = new Counter('vote_after_ok'); // 마감 뒤에 보냈는데 성�
 const afterRejected = new Counter('vote_after_rejected');
 const other = new Counter('vote_other');
 
-// VOTE_001(409)은 측정 대상이라 http 실패로 세지 않는다
-http.setResponseCallback(http.expectedStatuses(201, 409));
+// VOTE_001(409)은 측정 대상이라 http 실패로 세지 않는다. 200은 준비 단계의 회차 조회
+http.setResponseCallback(http.expectedStatuses(200, 201, 409));
 
 export const options = {
   setupTimeout: '10m', // 시작 시각까지 setup에서 기다리므로 넉넉하게
