@@ -48,11 +48,11 @@ public class VoteStartService {
      * 3명 미만 방은 전원 인증해도 03:00까지 인증 중으로 둬서 그 사이 들어온 멤버도 인증할 수 있다 (VOTE-01 1번).
      */
     @Transactional(propagation = Propagation.MANDATORY)
-    public boolean startIfAllCertified(Round round, LocalDateTime now) {
+    public boolean startIfAllCertified(Round round, List<RoomMember> members, LocalDateTime now) {
+        // members: 같은 방 행 락 안에서 읽은 현재 멤버 목록. 인증 등록이 이미 읽은 목록을 다시 쓴다.
         if (!round.isCertifying()) {
             return false;
         }
-        List<RoomMember> members = roomMemberRepository.findByRoom_IdAndLeftAtIsNull(round.getRoom().getId());
         if (members.size() < MIN_VOTERS) {
             return false;
         }
@@ -67,7 +67,7 @@ public class VoteStartService {
     @Transactional(propagation = Propagation.MANDATORY)
     public boolean startIfAllCertified(Long roomId, LocalDateTime now) {
         return roundRepository.findFirstByRoom_IdAndStatusOrderByRoundDateDesc(roomId, RoundStatus.CERTIFYING)
-                .map(round -> startIfAllCertified(round, now))
+                .map(round -> startIfAllCertified(round, roomMemberRepository.findByRoom_IdAndLeftAtIsNull(roomId), now))
                 .orElse(false);
     }
 

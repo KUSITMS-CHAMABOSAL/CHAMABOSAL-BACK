@@ -47,6 +47,20 @@ public class RiceService {
     }
 
     /**
+     * 같은 트랜잭션에서 방금 만든 기록(refId)에 적립한다. 그 기록으로 받은 공양미가 있을 수 없어 중복 확인을 건너뛴다.
+     * 방 인원은 호출하는 쪽이 같은 방 행 락 안에서 이미 읽은 현재 멤버 수다. 중복 저장은 여전히 UNIQUE 제약이 막는다.
+     */
+    @Transactional(propagation = Propagation.MANDATORY)
+    public int accrueForNew(Room room, RoomMember member, int memberCount, RiceReason reason, RiceRefType refType,
+                            Long refId, int amount) {
+        if (memberCount < MIN_MEMBERS) {
+            return 0;
+        }
+        riceHistoryRepository.save(RiceHistory.create(member.getUser(), room, amount, reason, refType, refId));
+        return amount;
+    }
+
+    /**
      * 그 인증으로 지급한 만큼 회수한다. 지급 기록이 없거나 이미 회수했으면 0 (RICE-02 1·6번).
      * 잔액이 0석 아래로 내려가지 않게 줄이고, 이미 0석 이하면 회수하지 않는다 (RICE-02 5번, Q-87).
      * 사용자 전체 잔액을 읽으므로, 같은 사람의 구매·나가기와 겹치지 않게 사용자 행 락을 잡은 트랜잭션에서 부른다.
