@@ -34,7 +34,9 @@ import org.springframework.transaction.annotation.Transactional;
 import java.time.Clock;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.util.List;
 import java.util.Optional;
+import java.util.function.Supplier;
 
 @Service
 @RequiredArgsConstructor
@@ -68,16 +70,22 @@ public class CertificationService {
         Room room = roomRepository.findWithLockById(roomId)
                 .filter(found -> !found.isDeleted())
                 .orElseThrow(() -> new BaseException(BaseErrorCode.ROOM_NOT_FOUND));
-        RoomMember me = roomMemberRepository.findByRoom_IdAndUser_IdAndLeftAtIsNull(roomId, userId)
+        // 현재 멤버는 한 번만 읽어 나 찾기·공양미 인원·투표 시작 판단에 같이 쓴다. 모두 같은 방 행 락 안이라 바뀌지 않는다.
+        List<RoomMember> members = roomMemberRepository.findByRoom_IdAndLeftAtIsNull(roomId);
+        RoomMember me = members.stream()
+                .filter(member -> member.getUser() != null && userId.equals(member.getUser().getId()))
+                .findFirst()
                 .orElseThrow(() -> new BaseException(BaseErrorCode.NOT_ROOM_MEMBER));
 
         LocalDate roundDate = Round.dateOf(now);
-        Optional<Round> found = roundRepository.findByRoom_IdAndRoundDate(roomId, roundDate);
+        List<Round> recent = roundRepository.findTop2ByRoom_IdAndRoundDateLessThanEqualOrderByRoundDateDesc(roomId, roundDate);
+        Optional<Round> found = recent.stream().filter(round -> round.getRoundDate().equals(roundDate)).findFirst();
+        Optional<Round> previous = recent.stream().filter(round -> round.getRoundDate().isBefore(roundDate)).findFirst();
         if (found.isPresent()
                 && certificationRepository.existsByRound_IdAndMember_IdAndDeletedAtIsNull(found.get().getId(), me.getId())) {
             throw new BaseException(BaseErrorCode.ALREADY_CERTIFIED);
         }
-        if (!isOpen(roomId, roundDate, found)) {
+        if (!isOpen(found, () -> previous)) {
             throw new BaseException(BaseErrorCode.CERTIFICATION_NOT_OPEN);
         }
         // 사진 키는 다른 확인을 모두 통과한 뒤 마지막에 본다 (CERT-01 예외).
@@ -89,11 +97,11 @@ public class CertificationService {
         if (photo.hasPhoto()) {
             certification.replaceImage(photo.key());
         }
-        int riceEarned = riceService.accrue(room, me, RiceReason.CERTIFICATION, RiceRefType.CERTIFICATION,
-                certification.getId(), RiceService.CERTIFICATION_REWARD);
+        int riceEarned = riceService.accrueForNew(room, me, members.size(), RiceReason.CERTIFICATION,
+                RiceRefType.CERTIFICATION, certification.getId(), RiceService.CERTIFICATION_REWARD);
         int potEarned = potService.accrue(room, me, PotReason.CERTIFICATION, certification.getId(), riceEarned);
         // 마지막 인증이면 같은 락 안에서 투표를 시작한다 (CERT-01 9번).
-        boolean isVoteStarted = voteStartService.startIfAllCertified(round, now);
+        boolean isVoteStarted = voteStartService.startIfAllCertified(round, members, now);
         return CertificationCreateResponse.from(certification, riceEarned, potEarned, isVoteStarted);
     }
 
@@ -194,12 +202,15 @@ public class CertificationService {
      */
     @Transactional(readOnly = true)
     public boolean isOpen(Long roomId, LocalDate roundDate, Optional<Round> round) {
+        return isOpen(round, () -> roundRepository.findFirstByRoom_IdAndRoundDateBeforeOrderByRoundDateDesc(roomId, roundDate));
+    }
+
+    /** 그날 회차가 이미 인증 중이 아니면 이전 회차는 읽지 않는다. */
+    private static boolean isOpen(Optional<Round> round, Supplier<Optional<Round>> previous) {
         if (round.isPresent() && !round.get().isCertifying()) {
             return false;
         }
-        return roundRepository.findFirstByRoom_IdAndRoundDateBeforeOrderByRoundDateDesc(roomId, roundDate)
-                .map(Round::isVoteFinished)
-                .orElse(true);
+        return previous.get().map(Round::isVoteFinished).orElse(true);
     }
 
     /** 이모지도 한 글자로 세도록 코드포인트로 센다 (DB VARCHAR(50)과 같은 기준). 띄어쓰기만 있으면 비어 있는 것으로 본다. */

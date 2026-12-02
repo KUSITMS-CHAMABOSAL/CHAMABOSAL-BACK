@@ -21,6 +21,9 @@ public interface RoundRepository extends JpaRepository<Round, Long> {
     /** 인증도 콕도 없던 날은 행이 없어서, 어제가 아니라 그 전 가장 최근 회차를 찾는다. */
     Optional<Round> findFirstByRoom_IdAndRoundDateBeforeOrderByRoundDateDesc(Long roomId, LocalDate roundDate);
 
+    /** 인증 등록: 그날 회차(있으면)와 그 전 가장 최근 회차를 한 번에 읽는다. 날짜 내림차순 최대 2개. */
+    List<Round> findTop2ByRoom_IdAndRoundDateLessThanEqualOrderByRoundDateDesc(Long roomId, LocalDate roundDate);
+
     /** 03:00 배치 대상. 서버가 꺼져 있어 놓친 지난 회차도 함께 잡힌다. */
     List<Round> findByStatusAndRoundDateBefore(RoundStatus status, LocalDate roundDate);
 
