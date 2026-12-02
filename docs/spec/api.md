@@ -769,7 +769,7 @@ status마다 아래 필드만 채우고 나머지는 `null`입니다. (VOTE-05 4
 ```
 
 - `uncertifiedCount`, `firstUncertifiedMember`: 나를 뺀 미인증 멤버 수와 그중 첫 번째 멤버. 미인증 멤버가 없으면 `0`, `null` (순서는 [미정] Q-25)
-- `closesAt`: 늦어도 닫히는 시각 (회차 날짜 다음 날 15:00). 그 전에 투표권 있는 명단 전원이 투표하면 그때 닫힘
+- `closesAt`: 늦어도 닫히는 시각 (회차 날짜 다음 날 15:00). 그 전에 투표권 있는 명단 전원이 투표하면 그때 닫힘. 15:00 자동 마감 처리와 결과 발표는 10초 뒤(15:00:10)라, 그 사이 상태는 아직 투표 중이고 투표하면 `VOTE_001` (VOTE-04 2번)
 - `voterCount`: 투표권 있는 인원 (명단 중 인증한 멤버)
 - `candidates`: `certification`이 `null`이면 인증 안 함. 투표권이 없는 사람(`NO_VOTING_RIGHT`)도 후보로 들어감 (CERT-05). 투표 중에 나간 사람도 후보로 남음 (Q-27)
 - `certification.certifiedAt`: 후보 카드의 인증 시각 표시
@@ -794,6 +794,7 @@ VOTE-03. 후보 또는 "오늘은 모두 보살"에 투표합니다.
 
 - `targetType`: 필수. `MEMBER`면 `targetMemberId` 필수, `ALL_BOSAL`이면 `targetMemberId`를 보내지 않음. 어긋나면 `COMMON_002`
 - `isClosed`: 이 표로 투표권 있는 명단 전원이 투표해 마감됨
+- 마감(15:00)은 서버가 요청을 받은 시각으로 판단한다. 15:00 전에 받았으면 처리 중 15:00을 넘겨도 저장하지만, 그사이 이미 마감된 회차면 `VOTE_001` (VOTE-03 11번)
 - 에러: `ROUND_001` (404), `ROOM_002` (403), `VOTE_001` (409, 투표 중 아님), `VOTE_002` (403, 명단 밖), `VOTE_003` (403, 투표권 없음), `VOTE_004` (409, 이미 투표함), `VOTE_005` (400, 본인 선택), `VOTE_006` (400, 선택할 수 없는 후보), `COMMON_002` (400)
 
 ### GET /api/rounds/{roundId}/result
