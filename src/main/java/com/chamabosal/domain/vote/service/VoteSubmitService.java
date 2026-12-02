@@ -50,12 +50,14 @@ public class VoteSubmitService {
      * MySQL 기본 격리 수준(REPEATABLE READ)은 트랜잭션의 첫 일반 조회 시점 스냅샷을 계속 읽어서,
      * 락을 잡은 뒤에 읽어도 그 전의 일반 조회(roomId 조회)가 이미 스냅샷을 고정해 버린다.
      * 락을 잡은 뒤의 조회가 그 시점의 커밋된 값을 보도록 READ COMMITTED로 읽는다 (InviteService.join과 같은 이유).
+     * 마감은 받은 시각(receivedAt)으로 판단한다. 15:00 전에 받았으면 락을 기다리다 15:00을 넘겨도 받지만,
+     * 그사이 이미 마감된 회차는 상태로 거부한다 (VOTE-03 11번).
      */
     @Transactional(isolation = Isolation.READ_COMMITTED)
-    public VoteSubmitResponse submit(Long userId, Long roundId, VoteSubmitRequest request) {
+    public VoteSubmitResponse submit(Long userId, Long roundId, VoteSubmitRequest request, LocalDateTime receivedAt) {
         validateRequest(request);
 
-        // roomId만 먼저 구하고, 방 행 락을 잡은 뒤에야 회차와 현재 시각을 읽는다.
+        // roomId만 먼저 구하고, 방 행 락을 잡은 뒤에야 회차와 현재 시각(마감 처리용)을 읽는다.
         Long roomId = roundRepository.findRoomIdByRoundId(roundId)
                 .orElseThrow(() -> new BaseException(BaseErrorCode.ROUND_NOT_FOUND));
         Room room = roomRepository.findWithLockById(roomId)
@@ -67,7 +69,7 @@ public class VoteSubmitService {
         Round round = roundRepository.findById(roundId)
                 .orElseThrow(() -> new BaseException(BaseErrorCode.ROUND_NOT_FOUND));
         // 15:00 마감 배치가 늦게 돌아 아직 VOTING으로 남아 있을 수 있어, 상태뿐 아니라 마감 시각도 같이 본다.
-        if (!round.isVoting() || !now.isBefore(round.getVoteClosesAt())) {
+        if (!round.isVoting() || !receivedAt.isBefore(round.getVoteClosesAt())) {
             throw new BaseException(BaseErrorCode.VOTE_NOT_OPEN);
         }
 

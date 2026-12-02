@@ -17,6 +17,7 @@ import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Clock;
+import java.time.Duration;
 import java.time.LocalDateTime;
 import java.util.Comparator;
 import java.util.List;
@@ -32,6 +33,9 @@ import java.util.stream.Collectors;
 @Service
 @RequiredArgsConstructor
 public class VoteCloseService {
+
+    /** 15:00 자동 마감을 미루는 시간. VoteCloseScheduler의 cron 초(10)와 맞춘다. */
+    public static final Duration CLOSE_GRACE = Duration.ofSeconds(10);
 
     private final RoomRepository roomRepository;
     private final RoundRepository roundRepository;
@@ -65,11 +69,14 @@ public class VoteCloseService {
                 .orElse(false);
     }
 
-    /** 15:00 배치 대상. 투표 중인 회차가 많지 않아 상태로만 가져와 자바에서 마감 시각을 거른다. */
+    /**
+     * 15:00 배치 대상. 투표 중인 회차가 많지 않아 상태로만 가져와 자바에서 마감 시각을 거른다.
+     * 15:00 전에 받아 처리 중인 투표가 먼저 저장되도록 마감 시각에서 CLOSE_GRACE만큼 지난 회차만 닫는다 (VOTE-04 2번).
+     */
     @Transactional(readOnly = true)
     public List<DueRound> findDueRounds(LocalDateTime now) {
         return roundRepository.findByStatus(RoundStatus.VOTING).stream()
-                .filter(round -> !now.isBefore(round.getVoteClosesAt()))
+                .filter(round -> !now.isBefore(round.getVoteClosesAt().plus(CLOSE_GRACE)))
                 .map(round -> new DueRound(round.getRoom().getId(), round.getId()))
                 .toList();
     }

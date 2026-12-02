@@ -15,6 +15,8 @@ import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.responses.ApiResponses;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
+import java.time.Clock;
+import java.time.LocalDateTime;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -34,6 +36,7 @@ public class VoteController {
 
     private final VoteSubmitService voteSubmitService;
     private final VoteTabStatusService voteTabStatusService;
+    private final Clock clock;
 
     @PostMapping("/rounds/{roundId}/votes")
     @Operation(summary = "투표 제출 (VOTE-03)",
@@ -56,8 +59,10 @@ public class VoteController {
             @PathVariable Long roundId,
             @RequestBody @Valid VoteSubmitRequest request
     ) {
+        // 마감은 받은 시각으로 판단한다 (VOTE-03 11번). 락을 기다리다 15:00을 넘겨도 15:00 전에 받았으면 받는다.
+        LocalDateTime receivedAt = LocalDateTime.now(clock);
         return ResponseEntity.status(HttpStatus.CREATED)
-                .body(Response.created("투표했어요.", voteSubmitService.submit(userId, roundId, request)));
+                .body(Response.created("투표했어요.", voteSubmitService.submit(userId, roundId, request, receivedAt)));
     }
 
     @GetMapping("/rooms/{roomId}/vote")
