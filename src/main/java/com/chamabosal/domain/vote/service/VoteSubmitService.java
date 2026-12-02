@@ -27,6 +27,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Clock;
 import java.time.LocalDateTime;
+import java.util.List;
 
 /**
  * 투표 제출 (VOTE-03). 방 행 락 안에서 명단·투표권·중복·대상을 확인하고 저장한 뒤,
@@ -64,7 +65,11 @@ public class VoteSubmitService {
                 .filter(found -> !found.isDeleted())
                 .orElseThrow(() -> new BaseException(BaseErrorCode.ROOM_NOT_FOUND));
         LocalDateTime now = LocalDateTime.now(clock);
-        RoomMember me = roomMemberRepository.findByRoom_IdAndUser_IdAndLeftAtIsNull(roomId, userId)
+        // 현재 멤버는 한 번만 읽어 나 찾기와 공양미 인원 확인에 같이 쓴다. 같은 방 행 락 안이라 바뀌지 않는다.
+        List<RoomMember> members = roomMemberRepository.findByRoom_IdAndLeftAtIsNull(roomId);
+        RoomMember me = members.stream()
+                .filter(member -> member.getUser() != null && userId.equals(member.getUser().getId()))
+                .findFirst()
                 .orElseThrow(() -> new BaseException(BaseErrorCode.NOT_ROOM_MEMBER));
         Round round = roundRepository.findById(roundId)
                 .orElseThrow(() -> new BaseException(BaseErrorCode.ROUND_NOT_FOUND));
@@ -85,8 +90,8 @@ public class VoteSubmitService {
 
         RoomMember target = resolveTarget(request, roundId, me.getId());
         Vote vote = voteRepository.save(Vote.create(round, me, target));
-        int riceEarned = riceService.accrue(room, me, RiceReason.VOTE, RiceRefType.VOTE, vote.getId(),
-                RiceService.VOTE_REWARD);
+        int riceEarned = riceService.accrueForNew(room, me, members.size(), RiceReason.VOTE, RiceRefType.VOTE,
+                vote.getId(), RiceService.VOTE_REWARD);
         int potEarned = potService.accrue(room, me, PotReason.VOTE, vote.getId(), riceEarned);
 
         boolean isClosed = voteCloseService.closeIfAllVoted(round, now);
