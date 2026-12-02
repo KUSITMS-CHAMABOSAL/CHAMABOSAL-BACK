@@ -103,9 +103,7 @@ kubectl -n chamabosal rollout undo deployment/chamabosal-app --to-revision=N  # 
 kubectl -n chamabosal rollout status deployment/chamabosal-app
 ```
 
-더 오래된 버전은 Actions에서 그 커밋의 CD 실행을 열고 **`deploy-k8s` job만** Re-run 합니다.
-
-Actions 실행은 30일이 지나면 Re-run 할 수 없습니다. 그때는 GHCR에 남은 이미지(최근 10개)의 커밋 SHA를 직접 넣어 적용합니다.
+더 오래된 버전은 지금 매니페스트에 그 커밋의 이미지 SHA만 넣어 적용합니다. GHCR에는 최근 이미지 10개가 남습니다.
 
 ```bash
 export KUBECONFIG=~/.kube/chamabosal-k3s.yaml
@@ -113,6 +111,8 @@ TAG=<되돌릴 커밋 SHA 40자>
 kubectl kustomize k8s/app | sed "s|chamabosal-back:latest|chamabosal-back:$TAG|" | kubectl apply -f -
 kubectl -n chamabosal rollout status deployment/chamabosal-app
 ```
+
+옛 커밋의 CD `deploy-k8s` job은 Re-run 하지 않습니다. Re-run은 그 커밋의 매니페스트를 적용해서 HTTPRoute·설정까지 함께 되돌립니다. 특히 k3s 전환(#243) 이전 커밋은 HTTPRoute에 `api.chamabosal.com`이 없어 운영 도메인이 앱에 연결되지 않습니다.
 
 롤백은 다음 `dev` 머지 때 덮어써지므로, 원인을 고친 커밋을 머지해야 끝납니다.
 
