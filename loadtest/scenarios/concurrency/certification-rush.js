@@ -17,13 +17,27 @@
 import exec from 'k6/execution';
 import { Counter } from 'k6/metrics';
 import { post, code } from '../../lib/request.js';
-import { userAt } from '../../lib/users.js';
+import { userAt, userCount } from '../../lib/users.js';
 import { integrityFailures } from '../../lib/metrics.js';
 
 const RATE = Number(__ENV.RATE || 5);
 const DURATION = __ENV.DURATION || '4s';
 const FROM = Number(__ENV.FROM || 1);
 const NAME = 'POST /api/rooms/{roomId}/certifications';
+
+// 사용자가 모자라면 그 반복만 예외로 빠지고 나머지는 통과해 버린다. 덜 보낸 결과가 목표 부하로 읽히지 않게 시작 전에 멈춘다.
+// k6는 끝 지점에도 한 건을 더 보내서 +1.
+function seconds(duration) {
+  const units = { ms: 0.001, s: 1, m: 60, h: 3600 };
+  let total = 0;
+  for (const [, n, unit] of duration.matchAll(/(\d+(?:\.\d+)?)(ms|h|m|s)/g)) total += Number(n) * units[unit];
+  if (total <= 0) throw new Error(`DURATION을 읽을 수 없습니다: ${duration}`);
+  return total;
+}
+const NEEDED = FROM - 1 + Math.ceil(RATE * seconds(DURATION)) + 1;
+if (NEEDED > userCount()) {
+  throw new Error(`사용자 ${NEEDED}명이 필요한데 users.json에는 ${userCount()}명입니다. prepare.js의 USERS를 늘리거나 RATE·DURATION·FROM을 줄이세요.`);
+}
 
 const certified = new Counter('cert_success');
 const already = new Counter('cert_already'); // CERT_001
