@@ -236,7 +236,7 @@ class InviteJoinTest extends RoomTestSupport {
                 .andExpect(status().isConflict())
                 .andExpect(jsonPath("$.code").value("CERT_006"));
 
-        clock.set(today.getVoteClosesAt());
+        clock.set(today.getVoteClosesAt().plusSeconds(10)); // 자동 마감은 15:00:10 (VOTE-04 2번)
         voteCloseScheduler.closeDueVotes();
         clock.set(today.getVoteClosesAt().plusMinutes(10));
         certify(userD, room)

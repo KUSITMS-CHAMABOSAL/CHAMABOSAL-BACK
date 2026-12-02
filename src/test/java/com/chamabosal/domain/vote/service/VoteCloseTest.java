@@ -178,13 +178,29 @@ class VoteCloseTest {
         vote(round, memberC, null);
         // D는 투표하지 않는다.
 
-        clock.set(DEADLINE);
+        clock.set(DEADLINE.plusSeconds(10));
         voteCloseScheduler.closeDueVotes();
 
         Round closed = reload(round);
         assertThat(closed.getStatus()).isEqualTo(RoundStatus.ANNOUNCED);
-        assertThat(closed.getVoteClosedAt()).isEqualTo(DEADLINE);
+        assertThat(closed.getVoteClosedAt()).isEqualTo(DEADLINE.plusSeconds(10));
         assertThat(closed.getResultType()).isEqualTo(RoundResultType.ALL_BOSAL);
+    }
+
+    @Test
+    void VOTE_04_8_15시_전에_받은_투표를_위해_10초_기다림() {
+        Round round = startVotingRound(memberA, memberB, memberC, memberD);
+        vote(round, memberA, null);
+        vote(round, memberB, null);
+        vote(round, memberC, null);
+
+        clock.set(DEADLINE.plusSeconds(5));
+        voteCloseScheduler.closeDueVotes();
+        assertThat(reload(round).getStatus()).isEqualTo(RoundStatus.VOTING);
+
+        clock.set(DEADLINE.plusSeconds(10));
+        voteCloseScheduler.closeDueVotes();
+        assertThat(reload(round).getStatus()).isEqualTo(RoundStatus.ANNOUNCED);
     }
 
     @Test
