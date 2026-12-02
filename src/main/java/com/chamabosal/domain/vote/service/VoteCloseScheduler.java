@@ -23,8 +23,11 @@ public class VoteCloseScheduler {
     private final VoteCloseService voteCloseService;
     private final Clock clock;
 
-    /** 회차마다 트랜잭션을 따로 열어 한 방이 실패해도 다른 방은 계속 처리한다. */
-    @Scheduled(cron = "0 */5 * * * *", zone = "Asia/Seoul")
+    /**
+     * 회차마다 트랜잭션을 따로 열어 한 방이 실패해도 다른 방은 계속 처리한다.
+     * 5분마다 10초에 돈다. 15:00 마감은 VoteCloseService.CLOSE_GRACE(10초) 뒤에 닫으므로 15:00:10 실행이 바로 닫는다.
+     */
+    @Scheduled(cron = "10 */5 * * * *", zone = "Asia/Seoul")
     public void closeDueVotes() {
         LocalDateTime now = LocalDateTime.now(clock);
         for (DueRound due : voteCloseService.findDueRounds(now)) {

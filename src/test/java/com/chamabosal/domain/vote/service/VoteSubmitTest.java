@@ -1,6 +1,13 @@
 package com.chamabosal.domain.vote.service;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+
+import com.chamabosal.domain.vote.dto.request.VoteSubmitRequest;
+import com.chamabosal.domain.vote.dto.response.VoteSubmitResponse;
+import com.chamabosal.domain.vote.entity.VoteTargetType;
+import com.chamabosal.global.common.exception.BaseErrorCode;
+import com.chamabosal.global.common.exception.BaseException;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -77,6 +84,9 @@ class VoteSubmitTest {
 
     @Autowired
     VoteCloseService voteCloseService;
+
+    @Autowired
+    VoteSubmitService voteSubmitService;
 
     @Autowired
     UserRepository userRepository;
@@ -185,6 +195,33 @@ class VoteSubmitTest {
 
         submit(userA, member(memberB)).andExpect(status().isConflict())
                 .andExpect(jsonPath("$.code").value("VOTE_001"));
+    }
+
+    /** 받은 시각과 처리 시각을 나누려고 서비스를 직접 부른다. 컨트롤러는 받은 시각을 읽어 넘긴다. */
+    @Test
+    void VOTE_03_10_15시_전에_받은_투표는_처리_중_15시를_넘겨도_저장() {
+        LocalDateTime receivedAt = round.getVoteClosesAt().minusSeconds(1);
+        clock.set(round.getVoteClosesAt().plusSeconds(1));
+
+        VoteSubmitResponse response = voteSubmitService.submit(userA.getId(), round.getId(),
+                new VoteSubmitRequest(VoteTargetType.ALL_BOSAL, null), receivedAt);
+
+        assertThat(response.riceEarned()).isEqualTo(5);
+        assertThat(response.potEarned()).isEqualTo(5);
+        assertThat(voteRepository.existsByRound_IdAndVoterMember_Id(round.getId(), memberA.getId())).isTrue();
+    }
+
+    @Test
+    void VOTE_03_11_15시_전에_받았어도_이미_마감된_회차면_거부() {
+        LocalDateTime receivedAt = round.getVoteClosesAt().minusSeconds(1);
+        voteCloseService.closeAtDeadline(room.getId(), round.getId(), round.getVoteClosesAt());
+        clock.set(round.getVoteClosesAt().plusSeconds(1));
+
+        assertThatThrownBy(() -> voteSubmitService.submit(userA.getId(), round.getId(),
+                new VoteSubmitRequest(VoteTargetType.ALL_BOSAL, null), receivedAt))
+                .isInstanceOfSatisfying(BaseException.class,
+                        e -> assertThat(e.getErrorCode()).isEqualTo(BaseErrorCode.VOTE_NOT_OPEN));
+        assertThat(voteRepository.findByRound_Id(round.getId())).isEmpty();
     }
 
     @Test
