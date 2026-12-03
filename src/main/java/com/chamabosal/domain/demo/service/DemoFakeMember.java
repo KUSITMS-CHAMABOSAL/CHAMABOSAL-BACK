@@ -11,10 +11,10 @@ import java.util.Optional;
  * 닉네임은 두 시연 방이 같다. 첫째는 시연 방 1에서 인증하지 않고 빠진 나발 6개를 가진다. 사진 원본은 S3 시연 전용 키다.
  */
 public enum DemoFakeMember {
-    A("뱃살좀줄여", BosalColor.PINK, null, null, null, null, 3, List.of(5, 17, 18, 23, 27, 35)),
-    B("유럽여행준비해", BosalColor.PURPLE, CertificationResult.ENDURED, "오늘 올영세일이던데,\n장원영 두 명될까봐 참았다 ^^", null,
+    A("인증노노", BosalColor.PINK, null, null, null, null, 3, List.of(5, 17, 18, 23, 27, 35)),
+    B("장원영씨", BosalColor.PURPLE, CertificationResult.ENDURED, "오늘 올영세일이던데,\n장원영 두 명될까봐 참았다 ^^", null,
             "demo/second.jpg", 3, List.of()),
-    C("폐기먹는", BosalColor.MINT, CertificationResult.FAILED, "아 징짜 지역경제홧성화해댜돼서\n어쩔숟엇ㅂ이먻음\n약간ㅅ쓴 음료수도 가티",
+    C("밥", BosalColor.MINT, CertificationResult.FAILED, "아 징짜 지역경제홧성화해댜돼서\n어쩔숟엇ㅂ이먻음\n약간ㅅ쓴 음료수도 가티",
             80_000, "demo/youngest.jpg", 4, List.of());
 
     private final String nickname;
