@@ -199,6 +199,7 @@ class DemoTest {
         RoomMember youngest = member(rooms.main(), YOUNGEST);
         assertThat(main.getOwnerMemberId()).isEqualTo(youngest.getId());
         assertThat(rooms.inviteToken()).isNotBlank().isEqualTo(youngest.getInviteToken());
+        assertThat(rooms.inviteLink()).isEqualTo("intoss://chamabosal/invite?code=" + rooms.inviteToken());
         Room moktak = roomRepository.findById(rooms.moktak()).orElseThrow();
         assertThat(moktak.getName()).isEqualTo("배달 끊기 방");
         assertThat(roomMemberRepository.findByRoom_IdAndLeftAtIsNull(rooms.moktak())).extracting(RoomMember::getNickname)
@@ -450,7 +451,7 @@ class DemoTest {
 
     // ---------- helpers ----------
 
-    private record DemoRooms(Long main, Long moktak, String inviteToken) {
+    private record DemoRooms(Long main, Long moktak, String inviteToken, String inviteLink) {
     }
 
     /** 시연 계정이 초대로 들어와 인증하고 target에게 투표해 막내가 지목된 시연 방 1 회차. */
@@ -467,7 +468,8 @@ class DemoTest {
         return new DemoRooms(
                 ((Number) JsonPath.read(body, "$.data.mainRoomId")).longValue(),
                 ((Number) JsonPath.read(body, "$.data.moktakRoomId")).longValue(),
-                JsonPath.read(body, "$.data.inviteToken"));
+                JsonPath.read(body, "$.data.inviteToken"),
+                JsonPath.read(body, "$.data.inviteLink"));
     }
 
     private ResultActions reset(int slot) throws Exception {
