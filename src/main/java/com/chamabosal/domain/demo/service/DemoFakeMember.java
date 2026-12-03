@@ -3,32 +3,43 @@ package com.chamabosal.domain.demo.service;
 import com.chamabosal.domain.certification.entity.CertificationResult;
 import com.chamabosal.domain.room.entity.BosalColor;
 import java.util.Arrays;
+import java.util.List;
 import java.util.Optional;
 
-/** 시연 번호마다 만드는 가짜 팀원 3명과 시연 방 1의 인증 내용 (docs/spec/demo.md 공통 표). 닉네임은 방마다 다르다. */
+/**
+ * 시연 번호마다 만드는 가짜 팀원 3명(첫째 A, 둘째 B, 막내 C)과 시연 방 1의 인증 내용 (docs/spec/demo.md 공통 표).
+ * 닉네임은 두 시연 방이 같다. 첫째는 시연 방 1에서 인증하지 않고 빠진 나발 6개를 가진다. 사진 원본은 S3 시연 전용 키다.
+ */
 public enum DemoFakeMember {
-    A("민서", "예나", BosalColor.PINK, CertificationResult.ENDURED, "편의점 앞에서 고민하다가 그냥 집에 왔어요", null, 3),
-    B("만재", "예은", BosalColor.PURPLE, CertificationResult.FAILED, "추워서 퇴근길에 붕어빵이랑 어묵 사 먹었어요", 6_000, 3),
-    C("용선", "윤지", BosalColor.MINT, CertificationResult.FAILED, "세일 문자 보고 결국 못 참고 질러버렸어요", 49_210, 4);
+    A("뱃살좀줄여", BosalColor.PINK, null, null, null, null, 3, List.of(5, 17, 18, 23, 27, 35)),
+    B("유럽여행준비해", BosalColor.PURPLE, CertificationResult.ENDURED, "오늘 올영세일이던데,\n장원영 두 명될까봐 참았다 ^^", null,
+            "demo/second.jpg", 3, List.of()),
+    C("폐기먹는", BosalColor.MINT, CertificationResult.FAILED, "아 징짜 지역경제홧성화해댜돼서\n어쩔숟엇ㅂ이먻음\n약간ㅅ쓴 음료수도 가티",
+            80_000, "demo/youngest.jpg", 4, List.of());
 
-    private final String mainNickname;
-    private final String moktakNickname;
+    private final String nickname;
     private final BosalColor color;
+    /** 시연 방 1의 인증. 인증하지 않으면 null이다. */
     private final CertificationResult result;
     private final String memo;
     private final Integer spentAmount;
-    /** 시연 방 2에서 시연 계정에게 보낸 톡톡 수. 합계 10회 (DEMO-01 11번). */
+    /** 인증 사진 원본의 S3 키. 리셋마다 새 키로 복사해 쓴다 (DEMO-01 12번). 사진이 없으면 null. */
+    private final String photoSourceKey;
+    /** 시연 방 2에서 시연 계정에게 보낸 톡톡 수. 합계 10회 (DEMO-01 13번). */
     private final int tapCount;
+    /** 리셋 때 다시 넣는 빠진 나발 번호 (DEMO-01 7번). */
+    private final List<Integer> fallenNabals;
 
-    DemoFakeMember(String mainNickname, String moktakNickname, BosalColor color, CertificationResult result, String memo, Integer spentAmount,
-                   int tapCount) {
-        this.mainNickname = mainNickname;
-        this.moktakNickname = moktakNickname;
+    DemoFakeMember(String nickname, BosalColor color, CertificationResult result, String memo, Integer spentAmount,
+                   String photoSourceKey, int tapCount, List<Integer> fallenNabals) {
+        this.nickname = nickname;
         this.color = color;
         this.result = result;
         this.memo = memo;
         this.spentAmount = spentAmount;
+        this.photoSourceKey = photoSourceKey;
         this.tapCount = tapCount;
+        this.fallenNabals = fallenNabals;
     }
 
     public String tossAnonKey(int slotNumber) {
@@ -44,12 +55,8 @@ public enum DemoFakeMember {
         return Arrays.stream(values()).filter(member -> member.name().equals(role)).findFirst();
     }
 
-    public String mainNickname() {
-        return mainNickname;
-    }
-
-    public String moktakNickname() {
-        return moktakNickname;
+    public String nickname() {
+        return nickname;
     }
 
     public BosalColor color() {
@@ -70,5 +77,13 @@ public enum DemoFakeMember {
 
     public int tapCount() {
         return tapCount;
+    }
+
+    public String photoSourceKey() {
+        return photoSourceKey;
+    }
+
+    public List<Integer> fallenNabals() {
+        return fallenNabals;
     }
 }
