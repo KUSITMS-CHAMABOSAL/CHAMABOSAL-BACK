@@ -88,9 +88,9 @@ class DemoTest {
     static final String DEMO_KEY = "demo-test-key-0123456789abcdefghijklmnop";
     private static final String SECOND_PHOTO = "demo/second.jpg";
     private static final String YOUNGEST_PHOTO = "demo/youngest.jpg";
-    private static final String FIRST = "뱃살좀줄여";
-    private static final String SECOND = "유럽여행준비해";
-    private static final String YOUNGEST = "폐기먹는";
+    private static final String FIRST = "인증노노";
+    private static final String SECOND = "장원영씨";
+    private static final String YOUNGEST = "밥";
     private static final LocalDate NOV_27 = LocalDate.of(2026, 11, 27);
     private static final LocalDate NOV_28 = LocalDate.of(2026, 11, 28);
     private static final LocalDateTime NOW = NOV_28.atTime(13, 0);
