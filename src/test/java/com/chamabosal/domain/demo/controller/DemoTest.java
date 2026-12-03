@@ -235,6 +235,8 @@ class DemoTest {
         Round round = roundRepository.findByRoom_IdAndRoundDate(rooms.moktak(), NOV_27).orElseThrow();
 
         mockMvc.perform(get("/api/rooms/{roomId}/today", rooms.moktak()).header("Authorization", bearer(demo1)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.entry").exists())
                 .andExpect(jsonPath("$.data.entry.unseenResultRoundId").doesNotExist());
         mockMvc.perform(get("/api/rooms/{roomId}/vote", rooms.moktak()).header("Authorization", bearer(demo1)))
                 .andExpect(jsonPath("$.data.status").value("MOKTAK"));
