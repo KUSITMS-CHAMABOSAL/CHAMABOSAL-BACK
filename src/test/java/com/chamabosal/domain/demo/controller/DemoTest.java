@@ -3,7 +3,6 @@ package com.chamabosal.domain.demo.controller;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -231,25 +230,21 @@ class DemoTest {
     }
 
     @Test
-    void DEMO_01_5_시연_방_2는_안_본_결과로_들어가_목탁을_할_수_있다() throws Exception {
+    void DEMO_01_5_시연_방_2는_투표_탭에서_바로_목탁을_할_수_있다() throws Exception {
         DemoRooms rooms = resetOk(1);
         Round round = roundRepository.findByRoom_IdAndRoundDate(rooms.moktak(), NOV_27).orElseThrow();
 
         mockMvc.perform(get("/api/rooms/{roomId}/today", rooms.moktak()).header("Authorization", bearer(demo1)))
-                .andExpect(jsonPath("$.data.entry.unseenResultRoundId").value(round.getId()));
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.entry").exists())
+                .andExpect(jsonPath("$.data.entry.unseenResultRoundId").doesNotExist());
+        mockMvc.perform(get("/api/rooms/{roomId}/vote", rooms.moktak()).header("Authorization", bearer(demo1)))
+                .andExpect(jsonPath("$.data.status").value("MOKTAK"));
         mockMvc.perform(get("/api/rounds/{roundId}/taps/received", round.getId()).header("Authorization", bearer(demo1)))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.data.isDelivered").value(true))
                 .andExpect(jsonPath("$.data.totalCount").value(10))
                 .andExpect(jsonPath("$.data.isMoktakDone").value(false));
-
-        mockMvc.perform(put("/api/rooms/{roomId}/members/me/seen-result", rooms.moktak())
-                        .header("Authorization", bearer(demo1))
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"roundId\": " + round.getId() + "}"))
-                .andExpect(status().isOk());
-        mockMvc.perform(get("/api/rooms/{roomId}/vote", rooms.moktak()).header("Authorization", bearer(demo1)))
-                .andExpect(jsonPath("$.data.status").value("MOKTAK"));
     }
 
     @Test

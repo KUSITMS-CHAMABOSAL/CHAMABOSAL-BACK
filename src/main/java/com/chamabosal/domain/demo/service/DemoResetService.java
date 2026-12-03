@@ -202,7 +202,7 @@ public class DemoResetService {
     /**
      * 시연 방 2: 지난 회차에서 시연 계정이 지목됐고 톡톡 마감이 지나 받은 톡톡 10회가 전달된 상태다 (13번).
      * 실제 흐름(인증 → 투표 시작 → 전원 투표 → 발표)의 행을 그대로 만들고, 마감 시각을 5시간 1분 전으로 둬서 목탁 수행이 바로 열린다.
-     * 시연 계정은 결과를 안 본 상태라 방 2 홈에 들어가면 결과를 거쳐 목탁 수행으로 간다. 지금 회차는 행이 없어 인증 중이다.
+     * 결과는 본 상태라 방 2로 바꿔 투표 탭에 들어가면 바로 목탁 수행이 나온다(전시회 시연과 같음). 지금 회차는 행이 없어 인증 중이다.
      */
     private Room createMoktakRoom(User user, Slot slot, Map<DemoFakeMember, User> fakes, LocalDateTime now) {
         LocalDate previous = Round.dateOf(now).minusDays(1);
@@ -233,6 +233,7 @@ public class DemoResetService {
         round.announce(closedAt, RoundResultType.PICKED, demoMember);
 
         fakeMembers.forEach((fake, member) -> tapRepository.save(Tap.create(round, member, fake.tapCount())));
+        demoMember.fillSeenResult(previous);
         fakeMembers.values().forEach(member -> member.fillSeenResult(previous));
         return room;
     }
