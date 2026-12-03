@@ -987,10 +987,11 @@ DEMO-01. 시연 번호의 시연 계정을 촬영 전 상태로 되돌리고 시
 POST /api/demo/reset?slot=1
 
 // response 201
-{ "mainRoomId": 12, "moktakRoomId": 13, "inviteToken": "..." }
+{ "mainRoomId": 12, "moktakRoomId": 13, "inviteToken": "...", "inviteLink": "intoss://chamabosal/invite?code=..." }
 ```
 
 - `mainRoomId`: 시연 방 1 (초대 입장 → 인증 → 투표 → 이마 톡톡). 시연 계정은 들어가 있지 않음
 - `moktakRoomId`: 시연 방 2 (안 본 결과 → 목탁)
-- `inviteToken`: 시연 방 1 초대 토큰. 초대 링크 `intoss://chamabosal/invite?code={inviteToken}`으로 시연 계정이 들어옴. 리셋마다 바뀜
+- `inviteToken`: 시연 방 1 초대 토큰. 리셋마다 바뀜
+- `inviteLink`: 그 토큰의 초대 링크 `intoss://chamabosal/invite?code={inviteToken}`. 시연 폰에서 열어 시연 계정이 들어옴
 - 에러: `COMMON_001` (404, 시연 설정 꺼짐), `COMMON_008` (401, 시연 키 불일치), `DEMO_001` (404, 설정에 없는 시연 번호), `DEMO_002` (409, 시연 계정이 일반 방에 참여 중)
