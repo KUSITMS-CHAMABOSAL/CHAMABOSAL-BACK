@@ -120,7 +120,7 @@ public class DemoResetService {
 
         MainRoom mainRoom = createMainRoom(fakes, photoKeys, now);
         Room moktakRoom = createMoktakRoom(user, slot, fakes, now);
-        return new DemoResetResponse(mainRoom.room().getId(), moktakRoom.getId(), mainRoom.inviteToken());
+        return DemoResetResponse.of(mainRoom.room().getId(), moktakRoom.getId(), mainRoom.inviteToken());
     }
 
     /**

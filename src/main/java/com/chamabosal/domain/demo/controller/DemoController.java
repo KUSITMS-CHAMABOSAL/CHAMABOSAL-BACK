@@ -34,7 +34,7 @@ public class DemoController {
     @Operation(
             summary = "시연 리셋",
             description = "시연 번호의 시연 계정을 촬영 전 상태로 되돌리고 시연 방 2개를 새로 만듭니다. 촬영마다 실행합니다. "
-                    + "시연 방 1에는 시연 계정이 없고, 응답의 inviteToken으로 만든 초대 링크(intoss://chamabosal/invite?code=...)로 들어옵니다. (DEMO-01)"
+                    + "시연 방 1에는 시연 계정이 없고, 응답의 inviteLink(초대 링크)를 시연 폰에서 열어 들어옵니다. (DEMO-01)"
     )
     @ApiResponses({
             @ApiResponse(responseCode = "201", description = "리셋 성공"),
