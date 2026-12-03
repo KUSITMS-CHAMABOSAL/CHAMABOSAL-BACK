@@ -1,20 +1,15 @@
 package com.chamabosal.domain.demo.service;
 
-import com.chamabosal.domain.nabal.entity.NabalLoss;
-import com.chamabosal.domain.nabal.repository.NabalLossRepository;
-import com.chamabosal.domain.nabal.service.NabalPicker;
 import com.chamabosal.domain.room.entity.RoomMember;
 import com.chamabosal.domain.room.repository.RoomMemberRepository;
 import com.chamabosal.domain.round.entity.Round;
 import com.chamabosal.domain.round.entity.RoundParticipant;
 import com.chamabosal.domain.round.repository.RoundParticipantRepository;
-import com.chamabosal.domain.user.repository.UserRepository;
 import com.chamabosal.domain.vote.entity.Vote;
 import com.chamabosal.domain.vote.repository.VoteRepository;
 import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
-import java.util.OptionalInt;
 import java.util.Set;
 import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
@@ -23,8 +18,8 @@ import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
 /**
- * 시연 방에서만 시간 조건을 건너뛰는 자동 처리 (DEMO-02, DEMO-03). 시연 설정이 꺼져 있거나 시연 방이 아니면 아무것도 하지 않아
- * 일반 방의 동작은 그대로다. 투표 시작·톡톡 보내기가 방 행 락을 잡은 트랜잭션 안에서 부른다.
+ * 시연 방에서만 시간 조건을 건너뛰는 자동 처리 (DEMO-02). 시연 설정이 꺼져 있거나 시연 방이 아니면 아무것도 하지 않아
+ * 일반 방의 동작은 그대로다. 인증 등록·투표 시작이 방 행 락을 잡은 트랜잭션 안에서 부른다.
  */
 @Service
 @RequiredArgsConstructor
@@ -34,15 +29,24 @@ public class DemoPlayService {
     private final RoomMemberRepository roomMemberRepository;
     private final RoundParticipantRepository roundParticipantRepository;
     private final VoteRepository voteRepository;
-    private final NabalLossRepository nabalLossRepository;
-    private final NabalPicker nabalPicker;
-    private final UserRepository userRepository;
 
     /**
-     * DEMO-02: 투표가 시작되면 가짜 팀원 표를 넣는다. A → C, B → C, C → 모두 보살이라 방문객이 누구를 골라도 C가 2표로 단독 최다다.
-     * 투표권이 있는 가짜 팀원만 넣는다. 투표 보상은 주지 않는다 (5번). 시연 계정에게 투표권이 없으면(03:00 배치로 시작) 넣지 않는다.
-     * 가짜 팀원 표만으로 전원 투표가 되면 제출 때만 도는 조기 마감이 없어 15:00까지 투표 중으로 남기 때문이다 (6번).
-     * 일반 방은 방금 저장한 명단으로 시연 계정이 있는지만 보고 바로 끝내서, 멤버·사용자를 더 읽지 않는다 (코드리뷰 반영).
+     * DEMO-02 2번: 시연 방에서 시연 계정이 인증해 있으면 전원 인증이 아니어도 지금 투표를 시작한다.
+     * 인증하지 않은 첫째는 03:00 배치처럼 투표권 없는 `인증 안 함` 후보가 된다.
+     */
+    @Transactional(propagation = Propagation.MANDATORY)
+    public boolean shouldStartVote(Round round, List<RoomMember> members, Set<Long> certifiedMemberIds) {
+        return demoSettings.isEnabled()
+                && members.stream().anyMatch(member -> certifiedMemberIds.contains(member.getId())
+                        && demoSettings.isDemoAccount(member.getUser().getId()))
+                && isDemoRoom(round.getRoom().getId());
+    }
+
+    /**
+     * DEMO-02 3번: 투표가 시작되면 둘째 → 막내, 막내 → 모두 보살 표를 넣는다. 첫째는 투표권이 없다. 시연 계정이 누구를 골라도
+     * 막내가 2표이거나 1:1 동점이고, 동점이면 리셋 때 넣은 아쉬워요 수로 막내가 지목된다 (4번). 투표 보상은 주지 않는다 (6번).
+     * 시연 계정에게 투표권이 없으면(03:00 배치로 시작) 넣지 않는다. 가짜 팀원 표만으로는 제출 때만 도는 조기 마감이 없어
+     * 15:00까지 투표 중으로 남기 때문이다 (7번). 일반 방은 방금 저장한 명단으로 시연 계정이 있는지만 보고 바로 끝낸다.
      */
     @Transactional(propagation = Propagation.MANDATORY)
     public void onVoteStarted(Round round) {
@@ -57,40 +61,16 @@ public class DemoPlayService {
             return;
         }
         Map<DemoFakeMember, RoomMember> fakes = findFakeMembers(round.getRoom().getId());
-        RoomMember target = fakes.get(DemoFakeMember.C);
-        if (target == null) {
+        RoomMember youngest = fakes.get(DemoFakeMember.C);
+        if (youngest == null) {
             return;
         }
         Set<Long> voterIds = voters.stream().map(RoomMember::getId).collect(Collectors.toSet());
         fakes.forEach((fake, member) -> {
-            if (voterIds.contains(member.getId())) {
-                voteRepository.save(Vote.create(round, member, fake == DemoFakeMember.C ? null : target));
+            if (fake != DemoFakeMember.A && voterIds.contains(member.getId())) {
+                voteRepository.save(Vote.create(round, member, fake == DemoFakeMember.C ? null : youngest));
             }
         });
-    }
-
-    /**
-     * DEMO-03: 시연 방에서 시연 계정이 톡톡을 보내면(건너뛰기 포함) 나발을 1개 뺀다. 번호는 NABAL-01처럼 남은 나발 중 랜덤이고,
-     * 같은 방·회차 날짜는 한 번만 뺀다. 나발 심기(NABAL-03)·나발 빠짐 판정(NABAL-01)처럼 사용자 행 락을 잡고 빠진 나발을 읽어
-     * 같은 번호를 두 번 고르지 않는다 (코드리뷰 반영). 나발 심기는 사용자 행만 잠가 방 → 사용자 순서여도 엇갈리지 않는다.
-     */
-    @Transactional(propagation = Propagation.MANDATORY)
-    public void onTapSent(Round round, RoomMember sender) {
-        Long userId = sender.getUser().getId();
-        Long roomId = round.getRoom().getId();
-        if (!demoSettings.isEnabled() || !demoSettings.isDemoAccount(userId) || !isDemoRoom(roomId)
-                || nabalLossRepository.existsByUser_IdAndRoom_IdAndRoundDate(userId, roomId, round.getRoundDate())) {
-            return;
-        }
-        userRepository.findWithLockById(userId);
-        Set<Integer> fallen = nabalLossRepository.findByUser_IdAndReplantedAtIsNullOrderByNabalNumber(userId).stream()
-                .map(NabalLoss::getNabalNumber)
-                .collect(Collectors.toSet());
-        OptionalInt picked = nabalPicker.pick(fallen);
-        if (picked.isPresent()) {
-            nabalLossRepository.save(NabalLoss.create(sender.getUser(), round.getRoom(), round.getRoundDate(),
-                    picked.getAsInt()));
-        }
     }
 
     private boolean isDemoRoom(Long roomId) {

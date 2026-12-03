@@ -57,7 +57,9 @@ public class VoteStartService {
             return false;
         }
         Set<Long> certified = new HashSet<>(certificationRepository.findCertifiedMemberIds(round.getId()));
-        if (!members.stream().allMatch(member -> certified.contains(member.getId()))) {
+        // 시연 방은 시연 계정이 인증하면 전원 인증이 아니어도 시작한다 (DEMO-02 2번).
+        if (!members.stream().allMatch(member -> certified.contains(member.getId()))
+                && !demoPlayService.shouldStartVote(round, members, certified)) {
             return false;
         }
         return start(round, members, certified, now);

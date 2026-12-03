@@ -79,6 +79,23 @@ public class CertificationPhotoService {
         return storage.copy(imageKey, key) ? PreparedPhoto.of(key) : PreparedPhoto.INVALID;
     }
 
+    /**
+     * 시연 리셋(DEMO-01 12번)이 S3 원본 사진을 새 정식 키로 복사한다. 트랜잭션 밖에서 부른다.
+     * 원본은 인증에 연결하지 않아 방 삭제·사진 자동 삭제에도 남는다. 원본이 없거나 복사에 실패하면 null이다.
+     */
+    public String copyDemoPhoto(String sourceKey) {
+        String key = PHOTO_PREFIX + UUID.randomUUID();
+        try {
+            if (storage.copy(sourceKey, key)) {
+                return key;
+            }
+            log.error("시연 사진 원본이 없습니다. key={}", sourceKey);
+        } catch (RuntimeException e) {
+            log.error("시연 사진을 복사하지 못했습니다. key={}", sourceKey, e);
+        }
+        return null;
+    }
+
     /** 지우기에 실패해도 요청은 성공시킨다. 남은 사진은 에러 로그로 알린다. */
     private void deleteQuietly(String key) {
         try {
